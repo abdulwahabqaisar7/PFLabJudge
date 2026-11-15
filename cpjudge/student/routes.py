@@ -22,6 +22,15 @@ from cpjudge.student import student_bp
 from cpjudge.student.forms import CodeSubmissionForm
 
 
+def _submission_quality_key(submission: Submission):
+    """Rank submissions by score, prefer AC, then newer attempts on ties."""
+    score = submission.score
+    final_score = score.final_score if score is not None else 0.0
+    verdict_bonus = 1 if submission.verdict == "AC" else 0
+    created_at = submission.created_at or utc_now()
+    return (final_score, verdict_bonus, created_at)
+
+
 # ==============================================================================
 # DASHBOARD
 # ==============================================================================
@@ -95,13 +104,7 @@ def assignments():
                 scored_subs = [s for s in p_subs if s.has_current_score]
                 if scored_subs:
                     has_any_score = True
-                    best_submission = max(
-                        scored_subs,
-                        key=lambda s: (
-                            s.score.final_score,
-                            s.verdict == "AC",
-                        ),
-                    )
+                    best_submission = max(scored_subs, key=_submission_quality_key)
                     total_best_score += best_submission.score.final_score
                     best_problem_submissions.append(best_submission)
             best_score = round(total_best_score, 1) if has_any_score else None
@@ -119,11 +122,7 @@ def assignments():
                 best_verdict = None
         else:
             scored_subs = [s for s in all_subs if s.has_current_score]
-            best_submission = max(
-                scored_subs,
-                key=lambda s: (s.score.final_score, s.verdict == "AC"),
-                default=None,
-            )
+            best_submission = max(scored_subs, key=_submission_quality_key, default=None)
             best_score = best_submission.score.final_score if best_submission else None
             best_verdict = (
                 best_submission.verdict if best_submission else
@@ -171,11 +170,7 @@ def assignment_detail(assignment_id: int):
             .all()
         )
         scored_subs = [s for s in subs if s.has_current_score]
-        best_submission = max(
-            scored_subs,
-            key=lambda s: (s.score.final_score, s.verdict == "AC"),
-            default=None,
-        )
+        best_submission = max(scored_subs, key=_submission_quality_key, default=None)
         best_score = best_submission.score.final_score if best_submission else None
         best_verdict = (
             best_submission.verdict if best_submission else

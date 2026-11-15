@@ -308,6 +308,69 @@ def test_student_independent_submissions_and_attempts_limit(client, students, te
     assert b"Solution submitted successfully" in sub_p2_res.data
 
 
+def test_assignment_gradebook_prefers_accepted_submission_on_tied_score(client, teacher, students, test_setup):
+    """When scores tie, the best submission should be the accepted attempt rather than a later failed one."""
+    classroom = test_setup["class"]
+    p1 = test_setup["p1"]
+    alice, _ = students
+
+    now = utc_now()
+    assignment = Assignment(
+        class_id=classroom.id,
+        title="Tie-breaker Lab",
+        open_date=now - timedelta(days=1),
+        due_date=now + timedelta(days=7),
+        problem_id=p1.id,
+    )
+    db.session.add(assignment)
+    db.session.commit()
+
+    earlier_ac = Submission(
+        user_id=alice.id,
+        problem_id=p1.id,
+        assignment_id=assignment.id,
+        language="python",
+        source_code="print(1)",
+        status="done",
+        verdict="AC",
+        tests_version=1,
+        created_at=now - timedelta(minutes=10),
+    )
+    later_wa = Submission(
+        user_id=alice.id,
+        problem_id=p1.id,
+        assignment_id=assignment.id,
+        language="python",
+        source_code="print(2)",
+        status="done",
+        verdict="WA",
+        tests_version=1,
+        created_at=now,
+    )
+    db.session.add_all([earlier_ac, later_wa])
+    db.session.flush()
+    db.session.add_all([
+        Score(submission_id=earlier_ac.id, user_id=alice.id, problem_id=p1.id, assignment_id=assignment.id, raw_score=50.0, late_penalty_percent=0.0, final_score=50.0, max_possible_score=50.0),
+        Score(submission_id=later_wa.id, user_id=alice.id, problem_id=p1.id, assignment_id=assignment.id, raw_score=50.0, late_penalty_percent=0.0, final_score=50.0, max_possible_score=50.0),
+    ])
+    db.session.commit()
+
+    client.post("/auth/login", data={"username": "prof_turing", "password": "Teacher@123"}, follow_redirects=True)
+
+    resp = client.get(f"/teacher/assignments/{assignment.id}/gradebook")
+    assert resp.status_code == 200
+    html = resp.data.decode("utf-8")
+    assert "BCSF20M001" in html
+    assert "AC" in html
+    assert "WA" not in html
+
+    csv_resp = client.get(f"/teacher/assignments/{assignment.id}/gradebook.csv")
+    assert csv_resp.status_code == 200
+    csv_rows = list(csv.reader(io.StringIO(csv_resp.data.decode("utf-8"))))
+    alice_row = next(r for r in csv_rows if "BCSF20M001" in r)
+    assert "AC" in alice_row
+
+
 def test_multi_problem_gradebook_and_csv_export(client, teacher, students, test_setup):
     """Verifies class and assignment gradebooks calculate multi-problem scores correctly."""
     classroom = test_setup["class"]

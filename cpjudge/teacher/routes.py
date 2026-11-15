@@ -54,6 +54,15 @@ def _write_csv_row(writer, values: list[object]) -> None:
     writer.writerow(safe_values)
 
 
+def _submission_quality_key(submission: Submission):
+    """Rank submissions by the best score, then prefer AC, then newer attempts on ties."""
+    score = submission.score
+    final_score = score.final_score if score is not None else 0.0
+    verdict_bonus = 1 if submission.verdict == "AC" else 0
+    created_at = submission.created_at or utc_now()
+    return (final_score, verdict_bonus, created_at)
+
+
 def slugify(text: str) -> str:
     """Generates a clean URL slug from title."""
     s = text.lower().strip()
@@ -1247,17 +1256,19 @@ def assignment_gradebook(assignment_id: int):
         best_score = None
 
         if is_multi:
+            best_problem_submissions = []
             total_final = 0.0
             total_raw = 0.0
             has_sub = False
             for p in problems:
                 p_subs = [s for s in subs if s.problem_id == p.id]
-                p_scores = [s.score for s in p_subs if s.has_current_score]
-                if p_scores:
+                scored_subs = [s for s in p_subs if s.has_current_score]
+                if scored_subs:
                     has_sub = True
-                    p_best = max(p_scores, key=lambda sc: sc.final_score)
-                    total_final += p_best.final_score
-                    total_raw += p_best.raw_score
+                    p_best = max(scored_subs, key=_submission_quality_key)
+                    best_problem_submissions.append(p_best)
+                    total_final += p_best.score.final_score
+                    total_raw += p_best.score.raw_score
 
             if has_sub:
                 class AggregatedScore:
@@ -1266,13 +1277,14 @@ def assignment_gradebook(assignment_id: int):
                         self.raw_score = round(r_score, 1)
                         self.late_penalty_percent = 0.0
                 best_score = AggregatedScore(total_final, total_raw)
-            best_sub = subs[0] if subs else None
+                best_sub = max(best_problem_submissions, key=_submission_quality_key)
+            else:
+                best_sub = subs[0] if subs else None
         else:
-            for s in subs:
-                if s.has_current_score:
-                    if best_score is None or s.score.final_score > best_score.final_score:
-                        best_score = s.score
-                        best_sub = s
+            scored_subs = [s for s in subs if s.has_current_score]
+            if scored_subs:
+                best_sub = max(scored_subs, key=_submission_quality_key)
+                best_score = best_sub.score
 
         latest_sub = subs[0] if subs else None
         has_ac = any(s.verdict == "AC" for s in subs)
@@ -1346,32 +1358,34 @@ def assignment_gradebook_csv(assignment_id: int):
             .all()
         )
         if is_multi:
+            best_problem_submissions = []
             total_final = 0.0
             total_raw = 0.0
             has_sub = False
             for p in problems:
                 p_subs = [s for s in subs if s.problem_id == p.id]
-                p_scores = [s.score for s in p_subs if s.has_current_score]
-                if p_scores:
+                scored_subs = [s for s in p_subs if s.has_current_score]
+                if scored_subs:
                     has_sub = True
-                    p_best = max(p_scores, key=lambda sc: sc.final_score)
-                    total_final += p_best.final_score
-                    total_raw += p_best.raw_score
+                    p_best = max(scored_subs, key=_submission_quality_key)
+                    best_problem_submissions.append(p_best)
+                    total_final += p_best.score.final_score
+                    total_raw += p_best.score.raw_score
 
+            best_sub = max(best_problem_submissions, key=_submission_quality_key) if best_problem_submissions else (subs[0] if subs else None)
             raw_score_str = f"{round(total_raw, 1)}" if has_sub else "0.0"
             penalty_str = "0%"
             final_score_str = f"{round(total_final, 1)}" if has_sub else "0.0"
             max_score_str = f"{assignment.total_marks}"
-            verdict_str = "AC" if any(s.verdict == "AC" for s in subs) else (subs[0].verdict if subs else "Unsubmitted")
-            submitted_at_str = format_pkt(subs[0].created_at, '%Y-%m-%d %H:%M:%S') if subs else "N/A"
+            verdict_str = best_sub.verdict if best_sub else "Unsubmitted"
+            submitted_at_str = format_pkt(best_sub.created_at, '%Y-%m-%d %H:%M:%S') if best_sub else "N/A"
         else:
             best_score = None
             best_sub = None
-            for s in subs:
-                if s.has_current_score:
-                    if best_score is None or s.score.final_score > best_score.final_score:
-                        best_score = s.score
-                        best_sub = s
+            scored_subs = [s for s in subs if s.has_current_score]
+            if scored_subs:
+                best_sub = max(scored_subs, key=_submission_quality_key)
+                best_score = best_sub.score
 
             raw_score_str = f"{best_score.raw_score}" if best_score else "0.0"
             penalty_val = int(best_score.late_penalty_percent) if (best_score and best_score.late_penalty_percent.is_integer()) else (best_score.late_penalty_percent if best_score else 0)
