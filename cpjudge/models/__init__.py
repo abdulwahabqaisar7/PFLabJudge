@@ -81,6 +81,10 @@ class User(UserMixin, db.Model):
         return self.role == "teacher"
 
     @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
+
+    @property
     def is_student(self) -> bool:
         return self.role == "student"
 

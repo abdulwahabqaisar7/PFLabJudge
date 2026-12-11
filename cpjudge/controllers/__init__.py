@@ -1,0 +1,2 @@
+"""MVC controllers for CPJudge."""
+

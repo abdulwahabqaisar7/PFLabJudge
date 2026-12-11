@@ -26,6 +26,18 @@ def teacher_required(f: Callable[..., Any]) -> Callable[..., Any]:
     return decorated_function
 
 
+def admin_required(f: Callable[..., Any]) -> Callable[..., Any]:
+    """Decorator ensuring that only authenticated Admins can access the route."""
+    @wraps(f)
+    def decorated_function(*args: Any, **kwargs: Any) -> Any:
+        if not current_user.is_authenticated:
+            return redirect(url_for("auth.login", next=request.full_path.rstrip("?")))
+        if not current_user.is_admin:
+            abort(403, description="Admin privileges required.")
+        return f(*args, **kwargs)
+    return decorated_function
+
+
 def student_required(f: Callable[..., Any]) -> Callable[..., Any]:
     """Decorator ensuring that only authenticated Students can access the route."""
     @wraps(f)

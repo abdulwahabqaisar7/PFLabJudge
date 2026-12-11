@@ -66,6 +66,39 @@ def test_teacher_dashboard_access(client, teacher_user, student_user):
     assert b"Instructor Dashboard" in resp_teacher.data
 
 
+def test_teacher_resets_password_for_enrolled_student(client, teacher_user, student_user):
+    classroom = Class(
+        code="CS101-A",
+        name="Section A",
+        description="Test section",
+        teacher_id=teacher_user.id,
+    )
+    db.session.add(classroom)
+    db.session.flush()
+    db.session.add(Enrollment(user_id=student_user.id, class_id=classroom.id))
+    db.session.commit()
+
+    client.post("/auth/login", data={"username": "prof_turing", "password": "Teacher@123"})
+    page = client.get(
+        f"/teacher/classes/{classroom.id}/students/{student_user.id}/password"
+    )
+    assert page.status_code == 200
+    assert b"Reset Student Password" in page.data
+
+    response = client.post(
+        f"/teacher/classes/{classroom.id}/students/{student_user.id}/password",
+        data={
+            "new_password": "Student@456",
+            "confirm_password": "Student@456",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"Password reset" in response.data
+    assert student_user.check_password("Student@456")
+    assert student_user.force_password_change
+
+
 def test_teacher_cannot_access_another_teachers_resources(client, teacher_user):
     other_teacher = User(
         username="other_prof",

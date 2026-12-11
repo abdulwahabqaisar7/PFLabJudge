@@ -28,7 +28,7 @@ docker compose version
 
 ## 2. Configure the application
 
-Create a `.env` file beside `docker-compose.yml` with a private random `SECRET_KEY`. Do not commit or share this file.
+Create a `.env` file beside `docker-compose.yml` with private random values for `SECRET_KEY` and `POSTGRES_PASSWORD`. Do not commit or share this file.
 
 **Windows PowerShell** (creates `.env` only if it does not already exist):
 
@@ -40,6 +40,12 @@ if (-not (Test-Path .env)) {
     $secret = -join ($bytes | ForEach-Object { $_.ToString('x2') })
     $rng.Dispose()
     "SECRET_KEY=$secret" | Set-Content -Encoding ascii .env
+    $postgresBytes = New-Object byte[] 32
+    $postgresRng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    $postgresRng.GetBytes($postgresBytes)
+    $postgresPassword = -join ($postgresBytes | ForEach-Object { $_.ToString('x2') })
+    $postgresRng.Dispose()
+    "POSTGRES_PASSWORD=$postgresPassword" | Add-Content -Encoding ascii .env
 }
 ```
 
@@ -47,7 +53,7 @@ if (-not (Test-Path .env)) {
 
 ```sh
 if [ ! -f .env ]; then
-  printf 'SECRET_KEY=%s\n' "$(openssl rand -hex 32)" > .env
+  printf 'SECRET_KEY=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
   chmod 600 .env
 fi
 ```
@@ -79,12 +85,24 @@ Open [http://localhost:5050](http://localhost:5050) (or the port configured in `
 
 | Role | Username | Password |
 |---|---|---|
-| Teacher | Set in `seed.py` | `Teacher@123` |
+| Admin | `admin` | `Admin@123` |
+| Teacher | `teacher` | `Teacher@123` |
 | Student | `bcsf20m001` | `Student@123` |
 | Student | `bcsf20m002` | `Student@123` |
 | Student | `bcsf20m003` | `Student@123` |
 
-The teacher username is configured in `seed.py`; use that username to sign in. These are public demo credentials. Change the teacher password and replace or remove demo accounts before using the service with real users or exposing it to a lab network.
+The demo accounts are fixed by `seed.py`. These are public demo credentials. Change the admin and teacher passwords and replace or remove demo accounts before using the service with real users or exposing it to a lab network.
+
+### Admin features
+
+- The admin can create teacher accounts.
+- The admin can open a teacher's page to view their classes, student counts, and assignment counts.
+- The admin can reset a teacher's password. The teacher must change the reset password on next login.
+
+### Teacher features
+
+- Teachers can reset passwords for students enrolled in their own classes.
+- A reset password requires the student to change it on their next login.
 
 ## 5. Try a Python submission
 

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Teacher Classes{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1"><i class="bi bi-mortarboard text-primary"></i> {{ teacher.name }}</h2>
+        <p class="text-muted mb-0"><code>{{ teacher.username }}</code></p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.dashboard') }}">
+        <i class="bi bi-arrow-left me-1"></i>Back to Admin
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Classes <span class="badge bg-secondary">{{ classes|length }}</span></h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Code</th>
+                            <th>Name</th>
+                            <th>Students</th>
+                            <th>Assignments</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for classroom in classes %}
+                        <tr>
+                            <td><code>{{ classroom.code }}</code></td>
+                            <td>{{ classroom.name }}</td>
+                            <td><span class="badge bg-primary">{{ classroom.enrollments|length }}</span></td>
+                            <td><span class="badge bg-secondary">{{ classroom.assignments|length }}</span></td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">This teacher has no classes.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0"><i class="bi bi-key me-2"></i>Reset Teacher Password</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin.reset_teacher_password', teacher_id=teacher.id) }}">
+                    {{ reset_password_form.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ reset_password_form.new_password.label(class="form-label") }}
+                        {{ reset_password_form.new_password(class="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ reset_password_form.confirm_password.label(class="form-label") }}
+                        {{ reset_password_form.confirm_password(class="form-control") }}
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100">
+                        <i class="bi bi-arrow-repeat me-1"></i>Reset Password
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

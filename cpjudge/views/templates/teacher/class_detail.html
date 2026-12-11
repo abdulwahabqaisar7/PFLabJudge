@@ -57,6 +57,7 @@
                                     <th>Username</th>
                                     <th>Status</th>
                                     <th>Enrolled Date</th>
+                                    <th class="text-end">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -74,6 +75,12 @@
                                             {% endif %}
                                         </td>
                                         <td class="small text-muted">{{ enr.created_at.strftime('%Y-%m-%d') if enr.created_at else '' }}</td>
+                                        <td class="text-end">
+                                            <a class="btn btn-sm btn-outline-danger"
+                                               href="{{ url_for('teacher.reset_student_password', class_id=classroom.id, student_id=enr.user.id) }}">
+                                                <i class="bi bi-key me-1"></i>Reset Password
+                                            </a>
+                                        </td>
                                     </tr>
                                 {% endfor %}
                             </tbody>

@@ -1,6 +1,6 @@
 """Teacher blueprint for CPJudge."""
 from flask import Blueprint
 
-teacher_bp = Blueprint("teacher", __name__, url_prefix="/teacher", template_folder="../templates")
+teacher_bp = Blueprint("teacher", __name__, url_prefix="/teacher", template_folder="../views/templates")
 
-from cpjudge.teacher import routes  # noqa: E402, F401
+from cpjudge.controllers import teacher_controller  # noqa: E402, F401

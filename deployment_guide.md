@@ -272,17 +272,27 @@ Before students arrive at the lab, perform these 5 quick preparation steps:
 ### Step 6.1: Initial Database Seeding
 To initialize the database with demo accounts and verify everything works:
 ```powershell
-docker exec labjudge-web-1 python seed.py
+docker compose exec web python seed.py
 ```
-*(Use `python seed.py --drop` if you want a clean reset of all tables)*
+*(Use `docker compose exec web python seed.py --drop` only if you intentionally want to reset all database tables.)*
 
 Default initial credentials:
+- **Admin Account:** Username `admin` / Password `Admin@123`
 - **Teacher Account:** Username `teacher` / Password `Teacher@123`
 - **Demo Students:** `bcsf20m001`, `bcsf20m002`, `bcsf20m003` / Password `Student@123`
 
 ---
 
 ### Step 6.2: Sign In & Change Default Teacher Password
+Admin account setup:
+1. Sign in with `admin` / `Admin@123`.
+2. Open **Admin** in the navbar.
+3. Create each teacher with a username, full name, and initial password.
+4. Each new teacher must change that password on first login.
+5. Open **Classes** for any teacher to view their assigned classes, enrolled student counts, and assignment counts.
+6. Use **Reset Teacher Password** to set a replacement password. The teacher will be required to change it after their next login.
+
+Teacher setup:
 1. Open `http://localhost:5050` (or `http://192.168.1.100:5050`).
 2. Log in with `teacher` / `Teacher@123`.
 3. Click your username in the top right navbar $\to$ **Profile** $\to$ **Change Password**.
@@ -311,6 +321,13 @@ Default initial credentials:
      ```
    - Click **Import Students**.
    - CPJudge will automatically create user accounts with their roll number, generate a default password (`Student@123`), and flag them to **force change their password upon first login**.
+
+3. **Reset an enrolled student's password:**
+   - Open the class from **Classes**.
+   - Find the student in the enrolled roster.
+   - Click **Reset Password**.
+   - Enter and confirm the new password.
+   - The student will be required to change that password on next login.
 
 ---
 
@@ -416,7 +433,7 @@ To protect student submission records and grade history after every lab session:
 
 Run the backup utility inside the running container (or on the host):
 ```powershell
-docker exec labjudge-web-1 python -m cpjudge.utils.backup --backup
+docker compose exec web python -m cpjudge.utils.backup --backup
 ```
 
 Output:
@@ -427,7 +444,7 @@ Size: 184,320 bytes
 
 To list all existing backups with file sizes and PKT timestamps:
 ```powershell
-docker exec labjudge-web-1 python -m cpjudge.utils.backup --list
+docker compose exec web python -m cpjudge.utils.backup --list
 ```
 
 > [!TIP]
@@ -436,7 +453,7 @@ docker exec labjudge-web-1 python -m cpjudge.utils.backup --list
 ### Restoring from Backup
 If you ever need to restore database state from a previous backup file:
 ```powershell
-docker exec labjudge-web-1 python -m cpjudge.utils.backup --restore /app/instance/backups/cpjudge_backup_20261102_000512.db
+docker compose exec web python -m cpjudge.utils.backup --restore /app/instance/backups/cpjudge_backup_20261102_000512.db
 ```
 
 ---

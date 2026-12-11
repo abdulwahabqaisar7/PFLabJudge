@@ -6,13 +6,14 @@ from wtforms import (
     DateTimeLocalField,
     FloatField,
     IntegerField,
+    PasswordField,
     SelectField,
     SelectMultipleField,
     StringField,
     SubmitField,
     TextAreaField,
 )
-from wtforms.validators import DataRequired, Length, NumberRange, Optional
+from wtforms.validators import DataRequired, EqualTo, Length, NumberRange, Optional
 
 
 class ProblemForm(FlaskForm):
@@ -89,6 +90,20 @@ class StudentImportForm(FlaskForm):
     csv_file = FileField("Upload CSV File", validators=[Optional(), FileAllowed(["csv", "txt"], "CSV or TXT files only.")])
     csv_text = TextAreaField("Or Paste CSV Text (Columns: roll_no, name)", validators=[Optional()], render_kw={"rows": 6, "placeholder": "roll_no,name\nBCSF20M001,Alice Johnson\nBCSF20M002,Bob Smith"})
     submit = SubmitField("Import Students")
+
+
+class ResetStudentPasswordForm(FlaskForm):
+    """Form used by teachers to reset a student password."""
+    new_password = PasswordField(
+        "New Password",
+        validators=[DataRequired(), Length(min=6)],
+        render_kw={"placeholder": "At least 6 characters"},
+    )
+    confirm_password = PasswordField(
+        "Confirm Password",
+        validators=[DataRequired(), EqualTo("new_password", message="Passwords do not match.")],
+    )
+    submit = SubmitField("Reset Password")
 
 
 class AssignmentForm(FlaskForm):

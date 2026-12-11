@@ -4,9 +4,9 @@ from flask import url_for
 from flask_login import current_user
 
 from cpjudge.app import create_app
-from cpjudge.auth.decorators import ensure_submission_access, student_required, teacher_required
+from cpjudge.auth.decorators import admin_required, ensure_submission_access, student_required, teacher_required
 from cpjudge.config import ProductionConfig
-from cpjudge.models import Problem, Submission, User, db
+from cpjudge.models import Class, Problem, Submission, User, db
 from seed import seed_database
 
 
@@ -40,6 +40,11 @@ def app():
         def student_only():
             return "Student Secret Data", 200
 
+        @app.route("/test-admin-only")
+        @admin_required
+        def admin_only():
+            return "Admin Secret Data", 200
+
         @app.route("/test-submission/<int:sub_id>")
         def view_submission(sub_id):
             sub = db.session.get(Submission, sub_id)
@@ -59,6 +64,9 @@ def client(app):
 @pytest.fixture
 def seeded_users(app):
     """Creates teacher, student1, and student2 (force_change)."""
+    admin = User(username="admin", name="Administrator", role="admin", force_password_change=False)
+    admin.set_password("Admin@123")
+
     teacher = User(username="teacher", name="Prof. Turing", role="teacher", force_password_change=False)
     teacher.set_password("Teacher@123")
 
@@ -89,10 +97,11 @@ def seeded_users(app):
     )
     student_force.set_password("Student@123")
 
-    db.session.add_all([teacher, student1, student2, student_force])
+    db.session.add_all([admin, teacher, student1, student2, student_force])
     db.session.commit()
 
     return {
+        "admin": admin,
         "teacher": teacher,
         "student1": student1,
         "student2": student2,
@@ -109,6 +118,71 @@ def test_login_success_username(client, seeded_users):
     assert resp.status_code == 200
     assert b"Prof. Turing" in resp.data
     assert b"Teacher" in resp.data
+
+
+def test_admin_login_and_create_teacher(client, seeded_users):
+    login = client.post(
+        "/auth/login",
+        data={"username": "admin", "password": "Admin@123"},
+        follow_redirects=False,
+    )
+    assert login.status_code == 302
+    assert login.headers["Location"].endswith("/admin/dashboard")
+
+    response = client.post(
+        "/admin/teachers/new",
+        data={
+            "name": "Prof. New",
+            "username": "prof_new",
+            "password": "Teacher@456",
+            "confirm_password": "Teacher@456",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"Teacher &#39;Prof. New&#39; created successfully." in response.data
+
+    with client.application.app_context():
+        teacher = User.query.filter_by(username="prof_new").first()
+        assert teacher is not None
+        assert teacher.is_teacher
+        assert teacher.force_password_change
+
+
+def test_admin_views_teacher_classes_and_resets_password(client, seeded_users):
+    teacher = seeded_users["teacher"]
+    classroom = Class(
+        name="Section A",
+        code="CS101-A",
+        description="Test class",
+        teacher_id=teacher.id,
+    )
+    db.session.add(classroom)
+    db.session.commit()
+
+    client.post(
+        "/auth/login",
+        data={"username": "admin", "password": "Admin@123"},
+        follow_redirects=False,
+    )
+
+    response = client.get(f"/admin/teachers/{teacher.id}/classes")
+    assert response.status_code == 200
+    assert b"Section A" in response.data
+    assert b"CS101-A" in response.data
+
+    response = client.post(
+        f"/admin/teachers/{teacher.id}/password",
+        data={
+            "new_password": "Changed@456",
+            "confirm_password": "Changed@456",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"Password reset" in response.data
+    assert teacher.check_password("Changed@456")
+    assert teacher.force_password_change
 
 
 def test_login_rejects_external_next_url(client, seeded_users):

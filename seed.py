@@ -36,7 +36,23 @@ def seed_database(drop_existing: bool = False) -> None:
         print("Creating tables if not present...")
         db.create_all()
 
-        # 1. Teacher Account
+        # 1. Admin Account
+        admin = User.query.filter_by(username="admin").first()
+        if not admin:
+            print("Creating Admin account (admin)...")
+            admin = User(
+                username="admin",
+                name="System Administrator",
+                role="admin",
+                force_password_change=False,
+            )
+            admin.set_password("Admin@123")
+            db.session.add(admin)
+            db.session.flush()
+        else:
+            print("Admin account already exists.")
+
+        # 2. Teacher Account
         teacher = User.query.filter_by(username="teacher").first()
         if not teacher:
             print("Creating Teacher account (teacher)...")
@@ -52,7 +68,7 @@ def seed_database(drop_existing: bool = False) -> None:
         else:
             print("Teacher account already exists.")
 
-        # 2. Demo Students
+        # 3. Demo Students
         students_data = [
             ("bcsf20m001", "BCSF20M001", "Alice Johnson", "Student@123", False),
             ("bcsf20m002", "BCSF20M002", "Bob Smith", "Student@123", False),
@@ -325,6 +341,7 @@ Print a single integer: the product $A \\times B$.
         db.session.commit()
         print("\nDatabase seeded successfully!")
         print("--------------------------------------------------")
+        print("Admin Account:     admin       / Admin@123")
         print("Teacher Account:   teacher     / Teacher@123")
         print("Student Account 1: bcsf20m001  / Student@123")
         print("Student Account 2: bcsf20m002  / Student@123")

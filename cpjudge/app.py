@@ -30,7 +30,11 @@ def create_app(config_name: str | None = None) -> Flask:
     if config_name is None:
         config_name = os.environ.get("FLASK_ENV", "development")
 
-    app = Flask(__name__)
+    app = Flask(
+        __name__,
+        template_folder="views/templates",
+        static_folder="views/static",
+    )
     config_class = config_by_name.get(config_name, config_by_name["default"])
     app.config.from_object(config_class)
     if config_name == "production":
@@ -58,12 +62,14 @@ def create_app(config_name: str | None = None) -> Flask:
     # Register blueprints
     from cpjudge.auth import auth_bp
     from cpjudge.auth.decorators import register_auth_hooks
+    from cpjudge.admin import admin_bp
     from cpjudge.student import student_bp
     from cpjudge.teacher import teacher_bp
     from cpjudge.utils.markdown import render_markdown
     from cpjudge.utils.timezone import format_pkt, to_pkt
 
     app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
     app.register_blueprint(teacher_bp)
     app.register_blueprint(student_bp)
     register_auth_hooks(app)
@@ -88,6 +94,8 @@ def create_app(config_name: str | None = None) -> Flask:
             return redirect(url_for("auth.login"))
         if current_user.force_password_change:
             return redirect(url_for("auth.change_password"))
+        if current_user.is_admin:
+            return redirect(url_for("admin.dashboard"))
         if current_user.is_teacher:
             try:
                 return redirect(url_for("teacher.dashboard"))

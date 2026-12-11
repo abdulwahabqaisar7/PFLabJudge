@@ -4,6 +4,44 @@ from wtforms import BooleanField, PasswordField, StringField, SubmitField
 from wtforms.validators import DataRequired, EqualTo, Length
 
 
+class TeacherAccountForm(FlaskForm):
+    """Form used by admins to create teacher accounts."""
+    username = StringField(
+        "Username",
+        validators=[DataRequired(), Length(max=64)],
+        render_kw={"placeholder": "e.g. prof_mateen"},
+    )
+    name = StringField(
+        "Full Name",
+        validators=[DataRequired(), Length(max=128)],
+        render_kw={"placeholder": "Teacher's full name"},
+    )
+    password = PasswordField(
+        "Initial Password",
+        validators=[DataRequired(), Length(min=6)],
+        render_kw={"placeholder": "At least 6 characters"},
+    )
+    confirm_password = PasswordField(
+        "Confirm Password",
+        validators=[DataRequired(), EqualTo("password", message="Passwords do not match.")],
+    )
+    submit = SubmitField("Create Teacher")
+
+
+class ResetTeacherPasswordForm(FlaskForm):
+    """Form used by admins to reset a teacher password."""
+    new_password = PasswordField(
+        "New Password",
+        validators=[DataRequired(), Length(min=6)],
+        render_kw={"placeholder": "At least 6 characters"},
+    )
+    confirm_password = PasswordField(
+        "Confirm Password",
+        validators=[DataRequired(), EqualTo("new_password", message="Passwords do not match.")],
+    )
+    submit = SubmitField("Reset Password")
+
+
 class LoginForm(FlaskForm):
     """User login form."""
     username = StringField(

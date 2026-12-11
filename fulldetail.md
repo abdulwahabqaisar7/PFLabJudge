@@ -18,7 +18,7 @@
 6. [Core Modules — Detailed Explanation](#6-core-modules--detailed-explanation)
    - [Application Factory (app.py)](#61-application-factory-apppy)
    - [Configuration (config.py)](#62-configuration-configpy)
-   - [Database Models (models.py)](#63-database-models-modelspy)
+   - [Database Models (models package)](#63-database-models-models)
    - [Auth Blueprint](#64-auth-blueprint)
    - [Teacher Blueprint](#65-teacher-blueprint)
    - [Student Blueprint](#66-student-blueprint)
@@ -148,23 +148,29 @@ PUCIT-PF-LAB-JUDGE-main/
 │   ├── __init__.py
 │   ├── app.py                    # Flask application factory
 │   ├── config.py                 # Config classes (Dev, Test, Prod, Worker)
-│   ├── models.py                 # SQLAlchemy ORM models (all 10 tables)
+│   ├── models/                   # MVC model package
+│   │   └── __init__.py           # SQLAlchemy ORM models (all 10 tables)
+│   │
+│   ├── controllers/              # MVC controller package
+│   │   ├── auth_controller.py    # Authentication handlers
+│   │   ├── student_controller.py # Student routes
+│   │   └── teacher_controller.py # Teacher CRUD routes
 │   │
 │   ├── auth/                     # Authentication blueprint
 │   │   ├── __init__.py           # Blueprint definition (auth_bp)
 │   │   ├── decorators.py         # @teacher_required, @student_required, auth hooks
 │   │   ├── forms.py              # LoginForm, ChangePasswordForm
-│   │   └── routes.py             # /login, /logout, /change-password, /profile
+│   │   └── routes.py             # Backward-compatible route import
 │   │
 │   ├── teacher/                  # Teacher blueprint
 │   │   ├── __init__.py           # Blueprint definition (teacher_bp)
 │   │   ├── forms.py              # ProblemForm, TestForm, ClassForm, AssignmentForm, etc.
-│   │   └── routes.py             # All teacher CRUD routes (1446 lines)
+│   │   └── routes.py             # Backward-compatible route import
 │   │
 │   ├── student/                  # Student blueprint
 │   │   ├── __init__.py           # Blueprint definition (student_bp)
 │   │   ├── forms.py              # CodeSubmissionForm
-│   │   └── routes.py             # Dashboard, assignments, submission, history
+│   │   └── routes.py             # Backward-compatible route import
 │   │
 │   ├── engine/                   # Judge engine (can be used as standalone library)
 │   │   ├── __init__.py
@@ -185,36 +191,38 @@ PUCIT-PF-LAB-JUDGE-main/
 │   │   ├── markdown.py           # render_markdown() with bleach sanitization
 │   │   └── timezone.py           # PKT timezone helpers (now_pkt, format_pkt, to_pkt, utc_now)
 │   │
-│   ├── templates/                # Jinja2 HTML templates
-│   │   ├── base.html             # Master layout (Bootstrap navbar, flash messages)
-│   │   ├── auth/
-│   │   │   ├── login.html
-│   │   │   ├── change_password.html
-│   │   │   └── profile.html
-│   │   ├── student/
-│   │   │   ├── dashboard.html
-│   │   │   ├── assignments.html
-│   │   │   ├── assignment_detail.html
-│   │   │   ├── problem_view.html      # CodeMirror editor + submission form
-│   │   │   ├── submission_detail.html # Live polling + test results
-│   │   │   └── history.html
-│   │   ├── teacher/
-│   │   │   ├── dashboard.html
-│   │   │   ├── problems.html
-│   │   │   ├── problem_form.html
-│   │   │   ├── problem_tests.html     # Test case management + ZIP upload
-│   │   │   ├── test_form.html
-│   │   │   ├── classes.html
-│   │   │   ├── class_form.html
-│   │   │   ├── class_detail.html      # Roster + import students
-│   │   │   ├── class_gradebook.html
-│   │   │   ├── assignments.html
-│   │   │   ├── assignment_form.html
-│   │   │   ├── assignment_gradebook.html
-│   │   │   ├── submissions.html
-│   │   │   ├── submission_detail.html
-│   │   │   ├── student_import_result.html
-│   │   │   └── audit_logs.html
+│   ├── views/                    # MVC view package
+│   │   ├── templates/            # Jinja2 HTML templates
+│   │   │   ├── base.html         # Master layout (Bootstrap navbar, flash messages)
+│   │   │   ├── auth/
+│   │   │   │   ├── login.html
+│   │   │   │   ├── change_password.html
+│   │   │   │   └── profile.html
+│   │   │   ├── student/
+│   │   │   │   ├── dashboard.html
+│   │   │   │   ├── assignments.html
+│   │   │   │   ├── assignment_detail.html
+│   │   │   │   ├── problem_view.html
+│   │   │   │   ├── submission_detail.html
+│   │   │   │   └── history.html
+│   │   │   └── teacher/
+│   │   │       ├── dashboard.html
+│   │   │       ├── problems.html
+│   │   │       ├── problem_form.html
+│   │   │       ├── problem_tests.html
+│   │   │       ├── test_form.html
+│   │   │       ├── classes.html
+│   │   │       ├── class_form.html
+│   │   │       ├── class_detail.html
+│   │   │       ├── class_gradebook.html
+│   │   │       ├── assignments.html
+│   │   │       ├── assignment_form.html
+│   │   │       ├── assignment_gradebook.html
+│   │   │       ├── submissions.html
+│   │   │       ├── submission_detail.html
+│   │   │       ├── student_import_result.html
+│   │   │       └── audit_logs.html
+│   │   └── static/               # Local Bootstrap, Icons, CodeMirror assets
 │   │   └── errors/
 │   │       ├── 403.html
 │   │       ├── 404.html
@@ -715,9 +723,9 @@ RATELIMIT_DEFAULT   - '200 per day; 50 per hour'
 
 ---
 
-### 6.3 Database Models (`models.py`)
+### 6.3 Database Models (`models/`)
 
-**File:** `cpjudge/models.py`
+**File:** `cpjudge/models/__init__.py`
 
 Contains all 10 SQLAlchemy model classes. Key design decisions:
 
@@ -773,7 +781,8 @@ Contains all 10 SQLAlchemy model classes. Key design decisions:
 
 ### 6.5 Teacher Blueprint
 
-**Files:** `cpjudge/teacher/routes.py` (1446 lines)
+**Controller:** `cpjudge/controllers/teacher_controller.py`  
+**Blueprint import:** `cpjudge/teacher/routes.py`
 
 All routes require `@teacher_required`. Teachers can only access their own classes/problems (enforced with helper functions like `_teacher_problem_or_404`).
 
@@ -840,7 +849,8 @@ All routes require `@teacher_required`. Teachers can only access their own class
 
 ### 6.6 Student Blueprint
 
-**Files:** `cpjudge/student/routes.py`
+**Controller:** `cpjudge/controllers/student_controller.py`  
+**Blueprint import:** `cpjudge/student/routes.py`
 
 All routes require `@student_required`.
 
@@ -1371,10 +1381,21 @@ Run `python seed.py` after starting the application to populate:
 
 | Account | Username | Password | Role |
 |---|---|---|---|
+| Admin | `admin` | `Admin@123` | admin |
 | Teacher | `teacher` | `Teacher@123` | teacher |
 | Student 1 | `bcsf20m001` | `Student@123` | student |
 | Student 2 | `bcsf20m002` | `Student@123` | student |
 | Student 3 | `bcsf20m003` | `Student@123` | student (force password change) |
+
+**Admin capabilities**
+- Create and list teacher accounts.
+- View all classes owned by a specific teacher.
+- View each class's enrolled student count and assignment count.
+- Reset a teacher's password and require a password change at next login.
+
+**Teacher account management**
+- Teachers can reset passwords for students enrolled in their own classes.
+- A student password reset requires the student to change the password on next login.
 
 **Demo content created:**
 - **Class:** `CS101-FA24` — Programming Fundamentals Lab - Fall 2024
